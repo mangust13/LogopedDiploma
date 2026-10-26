@@ -1,0 +1,32 @@
+# Previous repository metadata kept temporarily as a local backup
+.git-history-backup/
+
+# Dependencies and local environments
+**/node_modules/
+**/.venv/
+**/venv/
+
+# Build and tool output
+**/bin/
+**/obj/
+**/.expo/
+**/dist/
+**/web-build/
+**/__pycache__/
+*.py[cod]
+
+# Local configuration and secrets
+**/.env
+**/.env.*
+!**/.env.example
+**/appsettings.Development.json
+**/appsettings.Local.json
+
+# IDE and OS files
+**/.vs/
+**/.vscode/
+**/.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
