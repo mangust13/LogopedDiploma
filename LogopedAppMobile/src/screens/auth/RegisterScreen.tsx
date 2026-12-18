@@ -1,21 +1,21 @@
 import { useState } from "react";
-import { View, Text, Alert, TouchableOpacity } from "react-native";
+import { View, Text, Alert, TouchableOpacity, ScrollView } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { isAxiosError } from "axios";
 
 import { Screen } from "../../shared/ui/Screen";
 import { Button } from "../../shared/ui/Button";
 import { Input } from "../../shared/ui/Input";
 import { authApi } from "../../api/authApi";
 import { useAuthStore } from "../../store/authStore";
-import { AuthStackParamList } from "../../navigation/AuthStack";
+import type { AuthStackParamList } from "../../navigation/AuthStack";
 import { cn } from "../../shared/utils/cn";
 import {
   validateRegisterForm,
   hasErrors,
-  ValidationErrors,
-  RegisterFields,
 } from "../../shared/utils/validation";
+import type { ValidationErrors, RegisterFields } from "../../shared/utils/validation";
 
 type Role = "User" | "Logoped";
 
@@ -24,6 +24,8 @@ export function RegisterScreen() {
     useNavigation<NativeStackNavigationProp<AuthStackParamList>>();
   const setAuth = useAuthStore((s) => s.setAuth);
 
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>("User");
@@ -31,7 +33,9 @@ export function RegisterScreen() {
   const [loading, setLoading] = useState(false);
 
   const onRegister = async () => {
-    const validationErrors = validateRegisterForm({ email, password });
+    if (loading) return;
+
+    const validationErrors = validateRegisterForm({ firstName, lastName, email, password });
     if (hasErrors(validationErrors)) {
       setErrors(validationErrors);
       return;
@@ -40,16 +44,24 @@ export function RegisterScreen() {
 
     try {
       setLoading(true);
-      const res = await authApi.register({ email, password, role });
+      const res = await authApi.register({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email,
+        password,
+        role,
+      });
       await setAuth(res.token, res.role, email);
-    } catch (e: any) {
+    } catch (e) {
       let message = "Щось пішло не так. Спробуйте пізніше.";
-      if (e?.response?.data?.message) {
-        message = e.response.data.message;
-      } else if (e?.response?.status) {
-        message = `Помилка сервера (${e.response.status})`;
-      } else if (e?.request) {
-        message = "Немає зʼєднання з сервером";
+      if (isAxiosError<{ message?: string }>(e)) {
+        if (e.response?.data?.message) {
+          message = e.response.data.message;
+        } else if (e.response?.status) {
+          message = `Помилка сервера (${e.response.status})`;
+        } else if (e.request) {
+          message = "Немає зʼєднання з сервером";
+        }
       }
       Alert.alert("Помилка реєстрації", message);
     } finally {
@@ -70,6 +82,7 @@ export function RegisterScreen() {
     return (
       <TouchableOpacity
         onPress={() => setRole(value)}
+        disabled={loading}
         activeOpacity={0.8}
         className={cn(
           "flex-1 p-4 rounded-2xl border-2 items-center justify-center space-y-2",
@@ -94,78 +107,113 @@ export function RegisterScreen() {
   };
 
   return (
-    <Screen className="pt-12 px-6">
-      <View className="mb-8">
-        <Text className="text-3xl font-bold text-primary mb-2">
-          Створити акаунт 🚀
-        </Text>
-        <Text className="text-text-muted text-base">
-          Заповніть дані для реєстрації
-        </Text>
-      </View>
-
-      <View className="space-y-4 w-full">
-        <Input
-          label="Email"
-          placeholder="user@example.com"
-          autoCapitalize="none"
-          keyboardType="email-address"
-          value={email}
-          onChangeText={(v) => {
-            setEmail(v);
-            if (errors.email)
-              setErrors((prev) => ({ ...prev, email: undefined }));
-          }}
-          error={errors.email}
-        />
-
-        <Input
-          label="Пароль"
-          placeholder="••••••••"
-          secureTextEntry
-          value={password}
-          onChangeText={(v) => {
-            setPassword(v);
-            if (errors.password)
-              setErrors((prev) => ({ ...prev, password: undefined }));
-          }}
-          error={errors.password}
-        />
-
-        <View>
-          <Text className="text-sm font-medium text-text-muted mb-3 ml-1">
-            Хто буде користуватися додатком?
+    <Screen>
+      <ScrollView
+        contentContainerStyle={{ paddingTop: 48, paddingHorizontal: 24, paddingBottom: 40 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View className="mb-8">
+          <Text className="text-3xl font-bold text-primary mb-2">
+            Створити акаунт 🚀
           </Text>
-          <View className="flex-row gap-4 h-32">
-            <RoleCard
-              value="User"
-              label="Батьки"
-              description="Займаюся з дитиною вдома"
-            />
-            <RoleCard
-              value="Logoped"
-              label="Логопед"
-              description="Проводжу логопедичні заняття"
-            />
-          </View>
+          <Text className="text-text-muted text-base">
+            Заповніть дані для реєстрації
+          </Text>
         </View>
 
-        <View className="h-4" />
+        <View className="gap-4 w-full">
+          <Input
+            label="Ім’я *"
+            placeholder="Введіть ім’я"
+            autoCapitalize="words"
+            value={firstName}
+            editable={!loading}
+            onChangeText={(v) => {
+              setFirstName(v);
+              if (errors.firstName)
+                setErrors((prev) => ({ ...prev, firstName: undefined }));
+            }}
+            error={errors.firstName}
+          />
 
-        <Button
-          title="Зареєструватися"
-          onPress={onRegister}
-          isLoading={loading}
-        />
+          <Input
+            label="Прізвище *"
+            placeholder="Введіть прізвище"
+            autoCapitalize="words"
+            value={lastName}
+            editable={!loading}
+            onChangeText={(v) => {
+              setLastName(v);
+              if (errors.lastName)
+                setErrors((prev) => ({ ...prev, lastName: undefined }));
+            }}
+            error={errors.lastName}
+          />
 
-        <Button
-          title="Вже є акаунт? Увійти"
-          variant="ghost"
-          onPress={() => navigation.navigate("Login")}
-          disabled={loading}
-          className="mt-2"
-        />
-      </View>
+          <Input
+            label="Email"
+            placeholder="user@example.com"
+            autoCapitalize="none"
+            keyboardType="email-address"
+            value={email}
+            editable={!loading}
+            onChangeText={(v) => {
+              setEmail(v);
+              if (errors.email)
+                setErrors((prev) => ({ ...prev, email: undefined }));
+            }}
+            error={errors.email}
+          />
+
+          <Input
+            label="Пароль"
+            placeholder="••••••••"
+            secureTextEntry
+            value={password}
+            editable={!loading}
+            onChangeText={(v) => {
+              setPassword(v);
+              if (errors.password)
+                setErrors((prev) => ({ ...prev, password: undefined }));
+            }}
+            error={errors.password}
+          />
+
+          <View>
+            <Text className="text-sm font-medium text-text-muted mb-3 ml-1">
+              Хто буде користуватися додатком?
+            </Text>
+            <View className="flex-row gap-4 h-32">
+              <RoleCard
+                value="User"
+                label="Батьки"
+                description="Займаюся з дитиною вдома"
+              />
+              <RoleCard
+                value="Logoped"
+                label="Логопед"
+                description="Проводжу логопедичні заняття"
+              />
+            </View>
+          </View>
+
+          <View className="h-4" />
+
+          <Button
+            title="Зареєструватися"
+            onPress={onRegister}
+            isLoading={loading}
+          />
+
+          <Button
+            title="Вже є акаунт? Увійти"
+            variant="ghost"
+            onPress={() => navigation.navigate("Login")}
+            disabled={loading}
+            className="mt-2"
+          />
+        </View>
+      </ScrollView>
     </Screen>
   );
 }

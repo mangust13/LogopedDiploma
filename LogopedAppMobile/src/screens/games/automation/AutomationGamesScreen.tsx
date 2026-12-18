@@ -5,20 +5,24 @@ import { Screen } from "../../../shared/ui/Screen";
 import type { GamesStackParamList } from "../../../navigation/games/GamesStack";
 import { BackHeader } from "../../../shared/ui/BackHeader";
 import { useChildStore } from "../../../store/childStore";
+import { useAuthStore } from "../../../store/authStore";
 
 type Props = NativeStackScreenProps<GamesStackParamList, "AutomationGames">;
 
 export function AutomationGamesScreen({ navigation, route }: Props) {
   const { sound } = route.params;
   const { selectedChildId } = useChildStore();
+  const role = useAuthStore((state) => state.role);
 
   useEffect(() => {
-    if (selectedChildId) {
+    if (role === "Logoped") {
+      navigation.replace("SoundRoadmap", { sound, practiceMode: true });
+    } else if (selectedChildId) {
       navigation.replace("SoundRoadmap", { sound, childId: selectedChildId });
     }
-  }, []);
+  }, [navigation, role, selectedChildId, sound]);
 
-  if (!selectedChildId) {
+  if (role !== "Logoped" && !selectedChildId) {
     return (
       <Screen>
         <BackHeader

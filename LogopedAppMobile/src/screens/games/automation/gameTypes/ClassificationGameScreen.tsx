@@ -14,7 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { BackHeader } from "../../../../shared/ui/BackHeader";
 import { VoiceInstruction } from "../../../../shared/ui/VoiceInstruction";
 import { GameProgressBar } from "../../../../shared/ui/GameProgressBar";
-import { useSessionInstruction } from "../../../../hooks/useSessionInstruction";
+import { showGameExitConfirmation } from "../../../../shared/utils/showGameExitConfirmation";
 import { soundCardsApi } from "../../../../api/soundCardsApi";
 import { progressApi } from "../../../../api/progressApi";
 
@@ -45,7 +45,8 @@ const CATEGORIES: Category[] = [
 const MAX_MISTAKES = 5;
 
 export function ClassificationGameScreen({ navigation, route }: Props) {
-  const { sound, positionCode, childId } = route.params;
+  const { sound, positionCode, childId, practiceMode = false } = route.params;
+  const tracksProgress = childId !== undefined && !practiceMode;
   const { width, height } = useWindowDimensions();
 
   const categoryCardWidth = (width - 44) / 2;
@@ -64,9 +65,12 @@ export function ClassificationGameScreen({ navigation, route }: Props) {
   const [isLoading, setIsLoading] = useState(true);
   const [totalItems, setTotalItems] = useState(0);
   const [alreadySaved, setAlreadySaved] = useState(false);
+  const [showInstruction, setShowInstruction] = useState(true);
 
-  const { showInstruction, openInstruction, closeInstruction } =
-    useSessionInstruction("ClassificationGame");
+  const openInstruction = () => setShowInstruction(true);
+  const closeInstruction = () => setShowInstruction(false);
+  const requestExit = () =>
+    showGameExitConfirmation(() => navigation.goBack());
 
   const instructionText =
     "Подивіться на картинку, скажіть слово і натисніть – живе це чи неживе.";
@@ -78,6 +82,7 @@ export function ClassificationGameScreen({ navigation, route }: Props) {
   const loadCards = async () => {
     try {
       setIsLoading(true);
+      setShowInstruction(true);
       const data = await soundCardsApi.getBySound(sound);
       const filtered = data.filter((c) => c.position.code === positionCode);
 
@@ -106,7 +111,7 @@ export function ClassificationGameScreen({ navigation, route }: Props) {
   };
 
   const handleCategorySelect = (isAlive: boolean) => {
-    if (showFeedback) return;
+    if (showFeedback || showInstruction) return;
     const currentItem = items[currentIndex];
     if (!currentItem) return;
 
@@ -126,7 +131,7 @@ export function ClassificationGameScreen({ navigation, route }: Props) {
         const nextIndex = currentIndex + 1;
         if (nextIndex >= items.length) {
           setCompleted(true);
-          if (!alreadySaved) {
+          if (childId !== undefined && !practiceMode && !alreadySaved) {
             setAlreadySaved(true);
             await progressApi.completeGame({
               childId,
@@ -163,6 +168,31 @@ export function ClassificationGameScreen({ navigation, route }: Props) {
         />
         <View className="flex-1 justify-center items-center">
           <ActivityIndicator size="large" color="#6C63FF" />
+        </View>
+      </Screen>
+    );
+  }
+
+  if (items.length === 0) {
+    return (
+      <Screen>
+        <BackHeader
+          subtitle={`Звук ${sound}`}
+          title="Розклади по групах"
+          onBackPress={() => navigation.goBack()}
+        />
+        <View className="flex-1 justify-center items-center px-8">
+          <Ionicons name="images-outline" size={72} color="#94A3B8" />
+          <Text className="text-xl font-bold text-gray-800 text-center mt-5">
+            Для цієї позиції поки немає карток
+          </Text>
+          <TouchableOpacity
+            className="bg-gray-100 px-8 py-4 rounded-xl mt-6"
+            onPress={() => navigation.goBack()}
+            activeOpacity={0.85}
+          >
+            <Text className="text-gray-700 font-bold">До дорожньої карти</Text>
+          </TouchableOpacity>
         </View>
       </Screen>
     );
@@ -246,7 +276,9 @@ export function ClassificationGameScreen({ navigation, route }: Props) {
           </Text>
 
           <Text className="text-sm text-gray-500 text-center mt-1">
-            Гру зараховано ✓
+            {tracksProgress
+              ? "Гру зараховано ✓"
+              : "Тренувальний режим — прогрес не зберігається"}
           </Text>
 
           <View className="mt-6 w-full gap-2">
@@ -303,7 +335,7 @@ export function ClassificationGameScreen({ navigation, route }: Props) {
       <BackHeader
         subtitle={`Звук ${sound}`}
         title="Розклади по групах"
-        onBackPress={() => navigation.goBack()}
+        onBackPress={requestExit}
       />
 
       {showInstruction && (

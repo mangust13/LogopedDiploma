@@ -4,13 +4,16 @@ export const UKRAINIAN_SOUND_OPTIONS = [
   { letter: "Ц", color: "#B6D7A8" },
   { letter: "Ж", color: "#6FA8DC" },
   { letter: "Ш", color: "#D5A6BD" },
+  { letter: "Ч", color: "#C9A7E5" },
   { letter: "Л", color: "#B6D7A8" },
   { letter: "Р", color: "#F47C7C" },
 ] as const;
 
-export const ALLOWED_PROBLEM_SOUNDS: string[] = UKRAINIAN_SOUND_OPTIONS.map(
-  (sound) => sound.letter,
-);
+export const ALLOWED_PROBLEM_SOUNDS: string[] = [
+  ...UKRAINIAN_SOUND_OPTIONS.map((sound) => sound.letter),
+  "ДЗ",
+  "ДЖ",
+];
 
 export function parseProblemSounds(value?: string | null) {
   if (!value) return [];

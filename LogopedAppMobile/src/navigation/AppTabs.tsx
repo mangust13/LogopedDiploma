@@ -1,4 +1,5 @@
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { getFocusedRouteNameFromRoute } from "@react-navigation/native";
 import { Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -18,6 +19,25 @@ export type AppTabsParamList = {
 
 const Tabs = createBottomTabNavigator<AppTabsParamList>();
 
+const GAMEPLAY_ROUTES = new Set([
+  "SwipeGame",
+  "MatchingGame",
+  "ClassificationGame",
+]);
+
+const TAB_BAR_STYLE = {
+  backgroundColor: "#FFFFFF",
+  borderTopWidth: 0,
+  height: Platform.OS === "ios" ? 85 : 70,
+  paddingBottom: Platform.OS === "ios" ? 25 : 12,
+  paddingTop: 10,
+  shadowColor: "#000",
+  shadowOffset: { width: 0, height: -4 },
+  shadowOpacity: 0.05,
+  shadowRadius: 10,
+  elevation: 5,
+};
+
 export function AppTabs() {
   return (
     <Tabs.Navigator
@@ -25,18 +45,11 @@ export function AppTabs() {
         headerShown: false,
         tabBarActiveTintColor: "#6C63FF",
         tabBarInactiveTintColor: "#94A3B8",
-        tabBarStyle: {
-          backgroundColor: "#FFFFFF",
-          borderTopWidth: 0,
-          height: Platform.OS === "ios" ? 85 : 70,
-          paddingBottom: Platform.OS === "ios" ? 25 : 12,
-          paddingTop: 10,
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: -4 },
-          shadowOpacity: 0.05,
-          shadowRadius: 10,
-          elevation: 5,
-        },
+        tabBarStyle:
+          route.name === "Games" &&
+          GAMEPLAY_ROUTES.has(getFocusedRouteNameFromRoute(route) ?? "")
+            ? { display: "none" }
+            : TAB_BAR_STYLE,
         tabBarLabelStyle: {
           fontSize: 12,
           fontWeight: "600",

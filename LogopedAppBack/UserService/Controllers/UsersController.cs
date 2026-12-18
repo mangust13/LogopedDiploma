@@ -1,4 +1,4 @@
-﻿using BCrypt.Net;
+using BCrypt.Net;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -37,6 +37,8 @@ public class UsersController(
             Email = email,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(req.Password),
             Role = string.IsNullOrWhiteSpace(req.Role) ? "User" : req.Role!,
+            FirstName = req.FirstName?.Trim(),
+            LastName = req.LastName?.Trim(),
         };
 
         db.Users.Add(user);

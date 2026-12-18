@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { useNavigation } from "@react-navigation/native";
-import { Text, ScrollView } from "react-native";
+import { Alert, Text, ScrollView } from "react-native";
 import { Screen } from "../../../shared/ui/Screen";
 import { useAuthStore } from "../../../store/authStore";
 import { useChildStore } from "../../../store/childStore";
@@ -10,13 +11,70 @@ import {
   ProfileItem,
   ProfileSection,
 } from "../../../shared/ui/ProfileSection";
+import { ProfilePersonalDataSection } from "../../../shared/ui/ProfilePersonalDataSection";
 import { useProfileAccountActions } from "../../../hooks/useProfileAccountActions";
+import { progressApi } from "../../../api/progressApi";
 
 export function ParentProfileScreen() {
   const navigation = useNavigation<any>();
   const email = useAuthStore((s) => s.email);
   const selectedChild = useChildStore((s) => s.selectedChild);
+  const selectedChildId = useChildStore((s) => s.selectedChildId);
   const { handleLogout, handleDeleteAccount } = useProfileAccountActions();
+  const [resettingProgress, setResettingProgress] = useState(false);
+
+  const handleResetProgress = () => {
+    if (!selectedChildId || !selectedChild) {
+      Alert.alert(
+        "Дитину не обрано",
+        "Спочатку оберіть активну дитину, прогрес якої потрібно скинути.",
+      );
+      return;
+    }
+
+    Alert.alert(
+      "Скинути прогрес ігор?",
+      `Буде видалено проходження всіх ігор Automation для дитини «${selectedChild.name}».`,
+      [
+        { text: "Скасувати", style: "cancel" },
+        {
+          text: "Продовжити",
+          onPress: () => {
+            Alert.alert(
+              "Підтвердьте скидання",
+              "Цю дію неможливо скасувати. Профіль дитини та історія занять залишаться без змін.",
+              [
+                { text: "Скасувати", style: "cancel" },
+                {
+                  text: "Скинути",
+                  style: "destructive",
+                  onPress: async () => {
+                    if (resettingProgress) return;
+
+                    try {
+                      setResettingProgress(true);
+                      await progressApi.resetChildProgress(selectedChildId);
+                      Alert.alert(
+                        "Прогрес скинуто",
+                        `Проходження ігор для дитини «${selectedChild.name}» очищено.`,
+                      );
+                    } catch {
+                      Alert.alert(
+                        "Помилка",
+                        "Не вдалося скинути прогрес. Спробуйте пізніше.",
+                      );
+                    } finally {
+                      setResettingProgress(false);
+                    }
+                  },
+                },
+              ],
+            );
+          },
+        },
+      ],
+    );
+  };
 
   return (
     <Screen>
@@ -29,6 +87,7 @@ export function ParentProfileScreen() {
           gap: 20,
         }}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         <ProfileHeaderCard
           email={email}
@@ -40,6 +99,8 @@ export function ParentProfileScreen() {
           badgeClassName="bg-green-100 border-green-200"
           badgeTextClassName="text-green-700"
         />
+
+        <ProfilePersonalDataSection />
 
         <ProfileSection title="Інформація">
           <ProfileItem
@@ -83,6 +144,14 @@ export function ParentProfileScreen() {
         </ProfileSection>
 
         <ProfileAccountSection
+          onResetProgress={handleResetProgress}
+          resetProgressSubtitle={
+            resettingProgress
+              ? "Скидання…"
+              : selectedChild
+                ? `Активна дитина: ${selectedChild.name}`
+                : "Спочатку оберіть дитину"
+          }
           onLogout={handleLogout}
           onDeleteAccount={handleDeleteAccount}
         />

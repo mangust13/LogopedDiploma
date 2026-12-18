@@ -8,7 +8,12 @@ import {
   ScrollView,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
-import { useAudioRecorder, RecordingPresets } from "expo-audio";
+import {
+  useAudioRecorder,
+  RecordingPresets,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+} from "expo-audio";
 import { Ionicons } from "@expo/vector-icons";
 
 import { Screen } from "../../shared/ui/Screen";
@@ -118,6 +123,12 @@ export function SoundAnalysisScreen() {
 
   const startRecording = async () => {
     try {
+      const permission = await requestRecordingPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert("Доступ до мікрофона", "Дозвольте запис аудіо в налаштуваннях телефона.");
+        return;
+      }
+      await setAudioModeAsync({ allowsRecording: true });
       await audioRecorder.prepareToRecordAsync();
       audioRecorder.record();
       setStepState("recording");
@@ -131,6 +142,7 @@ export function SoundAnalysisScreen() {
     try {
       setStepState("analyzing");
       await audioRecorder.stop();
+      await setAudioModeAsync({ allowsRecording: false });
       const uri = audioRecorder.uri;
 
       if (!uri) {

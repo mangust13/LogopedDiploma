@@ -38,6 +38,10 @@ export const progressApi = {
     await http.post("/progress/game-progress/complete", dto);
   },
 
+  resetChildProgress: async (childId: number): Promise<void> => {
+    await http.delete(`/progress/game-progress/child/${childId}`);
+  },
+
   getRoadmap: async (
     childId: number,
     sound: string,

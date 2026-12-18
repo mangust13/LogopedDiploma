@@ -15,6 +15,13 @@ import { SoundRoadmapScreen } from "../../screens/games/automation/SoundRoadmapS
 
 export type GamesActor = "User" | "Logoped";
 
+export type AutomationGameParams = {
+  sound: string;
+  positionCode: number;
+  childId?: number;
+  practiceMode?: boolean;
+};
+
 export type GamesStackParamList = {
   GamesCatalog: { actor: GamesActor };
   PreparationCategories: undefined;
@@ -35,10 +42,14 @@ export type GamesStackParamList = {
   LogopedComplexList: undefined;
   AutomationList: undefined;
   AutomationGames: { sound: string };
-  SoundRoadmap: { sound: string; childId: number };
-  SwipeGame: { sound: string; positionCode: number; childId: number };
-  MatchingGame: { sound: string; positionCode: number; childId: number };
-  ClassificationGame: { sound: string; positionCode: number; childId: number };
+  SoundRoadmap: {
+    sound: string;
+    childId?: number;
+    practiceMode?: boolean;
+  };
+  SwipeGame: AutomationGameParams;
+  MatchingGame: AutomationGameParams;
+  ClassificationGame: AutomationGameParams;
 };
 
 type Props = { actor: GamesActor };

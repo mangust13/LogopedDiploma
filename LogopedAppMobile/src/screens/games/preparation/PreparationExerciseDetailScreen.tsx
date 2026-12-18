@@ -17,6 +17,7 @@ import { ENV } from "../../../config/env";
 import { BackHeader } from "../../../shared/ui/BackHeader";
 import { activityApi } from "../../../api/activityApi";
 import { useChildStore } from "../../../store/childStore";
+import { buildMediaUrl } from "../../../shared/utils/buildMediaUrl";
 
 type RouteProps = RouteProp<GamesStackParamList, "PreparationExerciseDetail">;
 
@@ -31,7 +32,12 @@ export function PreparationExerciseDetailScreen() {
 
   const player = useVideoPlayer(
     videoPath
-      ? { uri: `${ENV.API_BASE_URL}/exercises/${videoPath}` }
+      ? {
+          uri: buildMediaUrl(
+            `${ENV.API_BASE_URL}/exercises`,
+            videoPath,
+          ),
+        }
       : { uri: "" },
   );
 

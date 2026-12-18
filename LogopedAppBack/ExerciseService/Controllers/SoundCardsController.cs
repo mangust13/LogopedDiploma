@@ -1,4 +1,5 @@
-﻿using ExerciseService.Infrastructure;
+using ExerciseService.Domain;
+using ExerciseService.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,25 +32,10 @@ public class SoundCardsController(ExerciseDbContext db) : ControllerBase
                     c.Position.Code,
                     c.Position.DisplayName,
                 },
-                ImageUrl = $"/static/automation/sound-{MapSound(c.Sound)}/{c.ImageFile}",
+                ImageUrl = $"/static/{SoundCardMedia.GetRelativePath(c.Sound, c.ImageFile)}",
             })
             .ToListAsync();
 
         return Ok(cards);
     }
-
-    private static string MapSound(string sound) => sound switch
-    {
-        "р" => "r",
-        "л" => "l",
-        "с" => "s",
-        "ш" => "sh",
-        "ж" => "zh",
-        "з" => "z",
-        "ч" => "ch",
-        "ц" => "ts",
-        "дж" => "dzh",
-        "дз" => "dz",
-        _ => sound
-    };
 }

@@ -5,7 +5,6 @@ import config
 
 app = FastAPI(title="SpeechService")
 
-
 @app.get("/health")
 async def health():
     return {"status": "ok", "service": "SpeechService"}

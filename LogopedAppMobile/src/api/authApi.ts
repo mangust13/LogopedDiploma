@@ -9,6 +9,8 @@ export type RegisterRequest = {
   email: string;
   password: string;
   role: "User" | "Logoped";
+  firstName: string;
+  lastName: string;
 };
 
 export type AuthResponse = {

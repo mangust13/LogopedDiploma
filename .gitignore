@@ -30,3 +30,5 @@
 Thumbs.db
 Desktop.ini
 
+# External media directory
+/LogopedData/

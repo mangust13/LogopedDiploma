@@ -11,6 +11,7 @@ type Props = {
   onInstructionPress?: () => void;
   label?: string;
   moves?: number;
+  inFlow?: boolean;
 };
 
 export function GameProgressBar({
@@ -22,6 +23,7 @@ export function GameProgressBar({
   onInstructionPress,
   label = "Прогрес",
   moves,
+  inFlow = false,
 }: Props) {
   const safeTotal = Math.max(total, 1);
   const progressPercent = Math.max(
@@ -30,7 +32,13 @@ export function GameProgressBar({
   );
 
   return (
-    <View className="absolute left-4 right-4 bottom-4 bg-white rounded-2xl px-4 py-3 shadow-sm">
+    <View
+      className={
+        inFlow
+          ? "mx-4 mt-2 mb-4 bg-white rounded-2xl px-4 py-3 shadow-sm"
+          : "absolute left-4 right-4 bottom-4 bg-white rounded-2xl px-4 py-3 shadow-sm"
+      }
+    >
       <View className="flex-row items-center justify-between mb-2">
         <View>
           <Text className="text-xs font-bold text-gray-400">{label}</Text>

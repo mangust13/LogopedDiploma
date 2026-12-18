@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using Microsoft.Extensions.FileProviders;
 
 namespace ExerciseService;
 
@@ -86,25 +87,22 @@ public class ExerciseProgram
         var app = builder.Build();
         var env = app.Services.GetRequiredService<IWebHostEnvironment>();
 
-        // Apply migration + seed
-        bool forceReseed = false;
+        var mediaRoot = app.Configuration["MediaStorage:RootPath"]
+            ?? throw new InvalidOperationException("MediaStorage:RootPath is not configured");
+        mediaRoot = Path.GetFullPath(mediaRoot, env.ContentRootPath);
 
-        if (forceReseed)
+        if (!Directory.Exists(mediaRoot))
+            throw new DirectoryNotFoundException($"Media directory not found: {mediaRoot}");
+
+        using (var scope = app.Services.CreateScope())
         {
-            Console.WriteLine(">>> RESEEDING DATABASE...");
-            using var scope = app.Services.CreateScope();
-
             var db = scope.ServiceProvider.GetRequiredService<ExerciseDbContext>();
-            var filePath = Path.Combine(env.WebRootPath, "static", "preparation", "exercises.xlsx");
+            if (string.Equals(db.Database.GetDbConnection().Database, "LogopedExerciseDb", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Configure an independent diploma Exercise database before initialization.");
 
-            await db.Database.EnsureDeletedAsync();
-            Console.WriteLine(">>> DATABASE DELETED");
             await db.Database.EnsureCreatedAsync();
-            Console.WriteLine(">>> DATABASE CREATED");
-
-            await ExerciseSeeder.SeedAsync(db, filePath);
-            await SoundCardSeeder.SeedAsync(db);
-            Console.WriteLine(">>> SEEDING DONE");
+            await ExerciseSeeder.SeedAsync(db, Path.Combine(mediaRoot, "imports", "exercises.xlsx"));
+            await SoundCardSeeder.SeedAsync(db, mediaRoot);
         }
 
         if (app.Environment.IsDevelopment())
@@ -113,7 +111,14 @@ public class ExerciseProgram
             app.UseSwaggerUI();
         }
 
-        app.UseStaticFiles();
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            FileProvider = new PhysicalFileProvider(
+        Path.Combine(mediaRoot, "static")
+    ),
+            RequestPath = "/static"
+        });
+
         app.UseAuthentication();
         app.UseAuthorization();
 

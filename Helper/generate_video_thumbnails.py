@@ -1,8 +1,9 @@
 from pathlib import Path
 import cv2
 
-videos_root = Path(r"D:\Univer\Diplom\LogopedApp\LogopedAppBack\ExerciseService\wwwroot\static\preparation\videos")
-images_root = Path(r"D:\Univer\Diplom\LogopedApp\LogopedAppBack\ExerciseService\wwwroot\static\preparation\images")
+preparation_root = Path(__file__).resolve().parents[2] / "LogopedData" / "static" / "preparation"
+videos_root = preparation_root / "videos"
+images_root = preparation_root / "images"
 
 video_extensions = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
 thumbnail_time_sec = 1.0

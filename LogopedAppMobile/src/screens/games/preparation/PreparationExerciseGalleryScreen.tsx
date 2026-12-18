@@ -28,6 +28,7 @@ import {
 
 import { ENV } from "../../../config/env";
 import { cn } from "../../../shared/utils/cn";
+import { buildMediaUrl } from "../../../shared/utils/buildMediaUrl";
 
 type NavProp = NativeStackNavigationProp<
   GamesStackParamList,
@@ -220,7 +221,10 @@ export function PreparationExerciseGalleryScreen() {
                 {imagePath ? (
                   <Image
                     source={{
-                      uri: `${ENV.API_BASE_URL}/exercises${imagePath}`,
+                      uri: buildMediaUrl(
+                        `${ENV.API_BASE_URL}/exercises`,
+                        imagePath,
+                      ),
                     }}
                     style={{
                       width: "100%",

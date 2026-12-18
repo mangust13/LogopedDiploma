@@ -20,7 +20,7 @@ import {
 import { BackHeader } from "../../../../shared/ui/BackHeader";
 import { VoiceInstruction } from "../../../../shared/ui/VoiceInstruction";
 import { GameProgressBar } from "../../../../shared/ui/GameProgressBar";
-import { useSessionInstruction } from "../../../../hooks/useSessionInstruction";
+import { showGameExitConfirmation } from "../../../../shared/utils/showGameExitConfirmation";
 import { soundCardsApi } from "../../../../api/soundCardsApi";
 import { progressApi } from "../../../../api/progressApi";
 
@@ -38,7 +38,8 @@ const { width } = Dimensions.get("window");
 const SWIPE_THRESHOLD = width * 0.25;
 
 export function SwipeGameScreen({ navigation, route }: Props) {
-  const { sound, positionCode, childId } = route.params;
+  const { sound, positionCode, childId, practiceMode = false } = route.params;
+  const tracksProgress = childId !== undefined && !practiceMode;
 
   const [deck, setDeck] = useState<SwipeItem[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -50,9 +51,12 @@ export function SwipeGameScreen({ navigation, route }: Props) {
   const [retryMode, setRetryMode] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [alreadySaved, setAlreadySaved] = useState(false);
+  const [showInstruction, setShowInstruction] = useState(true);
 
-  const { showInstruction, openInstruction, closeInstruction } =
-    useSessionInstruction("SwipeGame");
+  const openInstruction = () => setShowInstruction(true);
+  const closeInstruction = () => setShowInstruction(false);
+  const requestExit = () =>
+    showGameExitConfirmation(() => navigation.goBack());
 
   const position = useRef(new Animated.ValueXY()).current;
 
@@ -95,6 +99,7 @@ export function SwipeGameScreen({ navigation, route }: Props) {
   };
 
   const initGame = () => {
+    setShowInstruction(true);
     loadCards();
     setCurrentIndex(0);
     setCompleted(false);
@@ -129,7 +134,7 @@ export function SwipeGameScreen({ navigation, route }: Props) {
   };
 
   const handleAnswer = (isCorrect: boolean, direction: "left" | "right") => {
-    if (completed || showFeedback) return;
+    if (completed || showFeedback || showInstruction) return;
 
     const currentItem = deck[currentIndex];
     if (!currentItem) return;
@@ -165,7 +170,7 @@ export function SwipeGameScreen({ navigation, route }: Props) {
 
           const allCorrect = newWrongItems.length === 0;
 
-          if (allCorrect && !alreadySaved) {
+          if (allCorrect && childId !== undefined && !practiceMode && !alreadySaved) {
             setAlreadySaved(true);
             await progressApi.completeGame({
               childId,
@@ -182,12 +187,13 @@ export function SwipeGameScreen({ navigation, route }: Props) {
   };
 
   const panGesture = Gesture.Pan()
+    .runOnJS(true)
     .onUpdate((e) => {
-      if (showFeedback || completed) return;
+      if (showFeedback || completed || showInstruction) return;
       position.x.setValue(e.translationX);
     })
     .onEnd((e) => {
-      if (showFeedback || completed) return;
+      if (showFeedback || completed || showInstruction) return;
       if (e.translationX > SWIPE_THRESHOLD) {
         handleAnswer(true, "right");
       } else if (e.translationX < -SWIPE_THRESHOLD) {
@@ -243,13 +249,40 @@ export function SwipeGameScreen({ navigation, route }: Props) {
     );
   }
 
+  if (deck.length === 0) {
+    return (
+      <GestureHandlerRootView className="flex-1">
+        <Screen>
+          <BackHeader
+            subtitle={`Звук ${sound}`}
+            title="Гортай картинки"
+            onBackPress={() => navigation.goBack()}
+          />
+          <View className="flex-1 justify-center items-center px-8">
+            <Ionicons name="images-outline" size={72} color="#94A3B8" />
+            <Text className="text-xl font-bold text-gray-800 text-center mt-5">
+              Для цієї позиції поки немає карток
+            </Text>
+            <TouchableOpacity
+              className="bg-gray-100 px-8 py-4 rounded-xl mt-6"
+              onPress={() => navigation.goBack()}
+              activeOpacity={0.85}
+            >
+              <Text className="text-gray-700 font-bold">До дорожньої карти</Text>
+            </TouchableOpacity>
+          </View>
+        </Screen>
+      </GestureHandlerRootView>
+    );
+  }
+
   return (
     <GestureHandlerRootView className="flex-1">
       <Screen>
         <BackHeader
           subtitle={`Звук ${sound}`}
           title="Гортай картинки"
-          onBackPress={() => navigation.goBack()}
+          onBackPress={completed ? () => navigation.goBack() : requestExit}
         />
 
         {showInstruction && (
@@ -268,7 +301,9 @@ export function SwipeGameScreen({ navigation, route }: Props) {
                   Всі {deck.length} карток правильно!
                 </Text>
                 <Text className="text-sm text-gray-500 text-center mt-1">
-                  Гру зараховано ✓
+                  {tracksProgress
+                    ? "Гру зараховано ✓"
+                    : "Тренувальний режим — прогрес не зберігається"}
                 </Text>
               </>
             ) : (
@@ -283,7 +318,7 @@ export function SwipeGameScreen({ navigation, route }: Props) {
                 <Text className="text-base text-red-500 text-center mt-1">
                   Помилок: {incorrectCount}
                 </Text>
-                {!retryMode && (
+                {!retryMode && tracksProgress && (
                   <Text className="text-sm text-orange-500 text-center mt-2">
                     Є помилки — гру не зараховано
                   </Text>

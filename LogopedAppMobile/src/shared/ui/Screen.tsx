@@ -13,7 +13,7 @@ export function Screen({ children, className }: Props) {
       className={cn("flex-1 bg-background", className)}
       edges={["top", "left", "right"]}
     >
-      <StatusBar barStyle="dark-content" backgroundColor="#F8F9FA" />
+      <StatusBar barStyle="dark-content" />
       {children}
     </SafeAreaView>
   );

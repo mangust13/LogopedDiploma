@@ -19,6 +19,7 @@ import { logopedApi } from "../../../api/logopedApi";
 import { ChildDto } from "../../../api/childrenApi";
 import type { GamesStackParamList } from "../../../navigation/games/GamesStack";
 import { ENV } from "../../../config/env";
+import { buildMediaUrl } from "../../../shared/utils/buildMediaUrl";
 
 type NavProp = NativeStackNavigationProp<
   GamesStackParamList,
@@ -181,7 +182,9 @@ export function LogopedAssignComplexScreen() {
               <View className="w-10 h-10 rounded-full bg-gray-200 mr-3 overflow-hidden">
                 {item.avatarUrl ? (
                   <Image
-                    source={{ uri: `${ENV.API_BASE_URL}${item.avatarUrl}` }}
+                    source={{
+                      uri: buildMediaUrl(ENV.API_BASE_URL, item.avatarUrl),
+                    }}
                     style={{ width: "100%", height: "100%" }}
                   />
                 ) : (

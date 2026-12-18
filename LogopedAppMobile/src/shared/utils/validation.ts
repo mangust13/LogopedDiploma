@@ -14,7 +14,10 @@ export function validatePassword(password: string): string | null {
 }
 
 export type LoginFields = { email: string; password: string };
-export type RegisterFields = { email: string; password: string };
+export type RegisterFields = LoginFields & {
+  firstName: string;
+  lastName: string;
+};
 
 export function validateLoginForm(
   fields: LoginFields,
@@ -30,11 +33,9 @@ export function validateLoginForm(
 export function validateRegisterForm(
   fields: RegisterFields,
 ): ValidationErrors<RegisterFields> {
-  const errors: ValidationErrors<RegisterFields> = {};
-  const emailError = validateEmail(fields.email);
-  const passwordError = validatePassword(fields.password);
-  if (emailError) errors.email = emailError;
-  if (passwordError) errors.password = passwordError;
+  const errors: ValidationErrors<RegisterFields> = validateLoginForm(fields);
+  if (!fields.firstName.trim()) errors.firstName = "Ім’я є обов’язковим";
+  if (!fields.lastName.trim()) errors.lastName = "Прізвище є обов’язковим";
   return errors;
 }
 

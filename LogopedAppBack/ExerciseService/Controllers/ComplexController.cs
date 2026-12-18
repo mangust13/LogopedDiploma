@@ -1,4 +1,4 @@
-﻿using ExerciseService.Contracts;
+using ExerciseService.Contracts;
 using ExerciseService.Domain;
 using ExerciseService.Infrastructure;
 using ExerciseService.Services;

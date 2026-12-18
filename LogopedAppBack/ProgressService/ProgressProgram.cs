@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using ProgressService.Infrastructure;
@@ -22,6 +22,16 @@ public class ProgressProgram
         builder.Services.AddScoped<IActivityService, ActivityService>();
         builder.Services.AddScoped<IGameProgressService, GameProgressService>();
         builder.Services.AddScoped<ILogopedSessionService, LogopedSessionService>();
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddHttpClient<IUserAccessService, UserAccessService>(client =>
+        {
+            var userServiceUrl = builder.Configuration["Services:UserService"];
+
+            if (string.IsNullOrWhiteSpace(userServiceUrl))
+                throw new InvalidOperationException("UserService URL is not configured");
+
+            client.BaseAddress = new Uri(userServiceUrl);
+        });
 
         var jwtSection = builder.Configuration.GetSection("Jwt");
         builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

@@ -1,4 +1,4 @@
-﻿using ExerciseService.Contracts;
+using ExerciseService.Contracts;
 using ExerciseService.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;

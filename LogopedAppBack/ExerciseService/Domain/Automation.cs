@@ -1,4 +1,4 @@
-﻿namespace ExerciseService.Domain;
+namespace ExerciseService.Domain;
 
 public class SoundCard
 {
@@ -18,4 +18,24 @@ public class SoundPosition
     public string DisplayName { get; set; } = string.Empty;
 
     public List<SoundCard> SoundCards { get; set; } = new();
+}
+public static class SoundCardMedia
+{
+    public static string GetRelativePath(string sound, string imageFile) =>
+        $"automation/sound-{MapSound(sound)}/{imageFile}";
+
+    private static string MapSound(string sound) => sound switch
+    {
+        "р" => "r",
+        "л" => "l",
+        "с" => "s",
+        "ш" => "sh",
+        "ж" => "zh",
+        "з" => "z",
+        "ч" => "ch",
+        "ц" => "ts",
+        "дж" => "dzh",
+        "дз" => "dz",
+        _ => sound
+    };
 }

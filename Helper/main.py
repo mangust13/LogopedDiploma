@@ -1,6 +1,7 @@
+from pathlib import Path
 import pandas as pd
 
-file_path = r"D:\Univer\Diplom\Helper\exercises.xlsx"
+file_path = Path(__file__).resolve().parents[2] / "LogopedData" / "imports" / "exercises.xlsx"
 
 xls = pd.ExcelFile(file_path)
 

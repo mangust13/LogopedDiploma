@@ -15,7 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { BackHeader } from "../../../../shared/ui/BackHeader";
 import { VoiceInstruction } from "../../../../shared/ui/VoiceInstruction";
 import { GameProgressBar } from "../../../../shared/ui/GameProgressBar";
-import { useSessionInstruction } from "../../../../hooks/useSessionInstruction";
+import { showGameExitConfirmation } from "../../../../shared/utils/showGameExitConfirmation";
 import { soundCardsApi, SoundCardDto } from "../../../../api/soundCardsApi";
 import { progressApi } from "../../../../api/progressApi";
 
@@ -40,7 +40,8 @@ type Card = {
 };
 
 export function MatchingGameScreen({ navigation, route }: Props) {
-  const { sound, positionCode, childId } = route.params;
+  const { sound, positionCode, childId, practiceMode = false } = route.params;
+  const tracksProgress = childId !== undefined && !practiceMode;
   const { width, height } = useWindowDimensions();
 
   const maxCardWidth =
@@ -67,11 +68,14 @@ export function MatchingGameScreen({ navigation, route }: Props) {
   const [isChecking, setIsChecking] = useState(false);
   const [correctCount, setCorrectCount] = useState(0);
   const [incorrectCount, setIncorrectCount] = useState(0);
+  const [showInstruction, setShowInstruction] = useState(true);
 
   const totalLevels = Math.ceil(positionCards.length / PAIRS_PER_LEVEL) || 1;
 
-  const { showInstruction, openInstruction, closeInstruction } =
-    useSessionInstruction("MatchingGame");
+  const openInstruction = () => setShowInstruction(true);
+  const closeInstruction = () => setShowInstruction(false);
+  const requestExit = () =>
+    showGameExitConfirmation(() => navigation.goBack());
 
   const instructionText =
     "Натискайте на картки, відкривайте їх і знайдіть дві однакові картинки.";
@@ -137,7 +141,7 @@ export function MatchingGameScreen({ navigation, route }: Props) {
   };
 
   const handleCardPress = (uid: string) => {
-    if (isChecking) return;
+    if (isChecking || showInstruction) return;
     const card = cards.find((c) => c.uid === uid);
     if (!card || card.flipped || card.matched) return;
     if (flippedUids.length >= 2) return;
@@ -174,12 +178,14 @@ export function MatchingGameScreen({ navigation, route }: Props) {
           setLevelCompleted(true);
           if (level >= totalLevels) {
             setGameCompleted(true);
-            progressApi.completeGame({
-              childId,
-              sound,
-              positionCode,
-              gameType: "MatchingGame",
-            });
+            if (childId !== undefined && !practiceMode) {
+              progressApi.completeGame({
+                childId,
+                sound,
+                positionCode,
+                gameType: "MatchingGame",
+              });
+            }
           }
         }
       } else {
@@ -206,6 +212,7 @@ export function MatchingGameScreen({ navigation, route }: Props) {
   };
 
   const restartGame = () => {
+    setShowInstruction(true);
     setLevel(1);
     setGameCompleted(false);
     buildLevel(positionCards, 1);
@@ -289,6 +296,31 @@ export function MatchingGameScreen({ navigation, route }: Props) {
     );
   }
 
+  if (positionCards.length === 0) {
+    return (
+      <Screen>
+        <BackHeader
+          subtitle={`Звук ${sound}`}
+          title="Знайди однакові"
+          onBackPress={() => navigation.goBack()}
+        />
+        <View className="flex-1 justify-center items-center px-8">
+          <Ionicons name="images-outline" size={72} color="#94A3B8" />
+          <Text className="text-xl font-bold text-gray-800 text-center mt-5">
+            Для цієї позиції поки немає карток
+          </Text>
+          <TouchableOpacity
+            className="bg-gray-100 px-8 py-4 rounded-xl mt-6"
+            onPress={() => navigation.goBack()}
+            activeOpacity={0.85}
+          >
+            <Text className="text-gray-700 font-bold">До дорожньої карти</Text>
+          </TouchableOpacity>
+        </View>
+      </Screen>
+    );
+  }
+
   if (gameCompleted) {
     return (
       <Screen>
@@ -305,6 +337,11 @@ export function MatchingGameScreen({ navigation, route }: Props) {
           <Text className="text-base text-gray-600 mt-2 text-center">
             Ти знайшов всі пари у {totalLevels} рівнях
           </Text>
+          {!tracksProgress && (
+            <Text className="text-sm text-gray-500 text-center mt-2">
+              Тренувальний режим — прогрес не зберігається
+            </Text>
+          )}
           <TouchableOpacity
             className="bg-green-500 w-64 py-4 rounded-xl mt-8"
             onPress={restartGame}
@@ -378,7 +415,7 @@ export function MatchingGameScreen({ navigation, route }: Props) {
       <BackHeader
         subtitle={`Звук ${sound}`}
         title="Знайди однакові"
-        onBackPress={() => navigation.goBack()}
+        onBackPress={requestExit}
       />
       {showInstruction && (
         <VoiceInstruction text={instructionText} onClose={closeInstruction} />

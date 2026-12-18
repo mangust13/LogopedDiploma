@@ -39,11 +39,14 @@ export const speechApi = {
   ): Promise<AnalyzeResponse> => {
     const formData = new FormData();
 
+    const extension = audioUri.split("?")[0].split(".").pop()?.toLowerCase();
+    const filename = extension === "webm" ? "recording.webm" : extension === "wav" ? "recording.wav" : "recording.m4a";
+    const mimeType = extension === "webm" ? "audio/webm" : extension === "wav" ? "audio/wav" : "audio/mp4";
     formData.append("audio", {
       uri: audioUri,
-      name: "recording.wav",
-      type: "audio/wav",
-    } as any);
+      name: filename,
+      type: mimeType,
+    } as unknown as Blob);
 
     formData.append("expected_word", expectedWord);
     formData.append("target_sound", targetSound);

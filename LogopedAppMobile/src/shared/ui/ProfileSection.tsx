@@ -38,6 +38,8 @@ interface ProfileItemProps {
 interface ProfileAccountSectionProps {
   onLogout: () => void;
   onDeleteAccount: () => void;
+  onResetProgress?: () => void;
+  resetProgressSubtitle?: string;
   iconBgClassName?: string;
   iconColor?: string;
 }
@@ -180,11 +182,25 @@ export function ProfileItem({
 export function ProfileAccountSection({
   onLogout,
   onDeleteAccount,
+  onResetProgress,
+  resetProgressSubtitle,
   iconBgClassName = "bg-primary/10",
   iconColor = "#6C63FF",
 }: ProfileAccountSectionProps) {
   return (
     <ProfileSection title="Акаунт">
+      {onResetProgress && (
+        <ProfileItem
+          icon="refresh-circle-outline"
+          label="Скинути прогрес ігор"
+          subtitle={resetProgressSubtitle}
+          isLink
+          onPress={onResetProgress}
+          iconBgClassName="bg-amber-50"
+          iconColor="#D97706"
+        />
+      )}
+
       <ProfileItem
         icon="log-out-outline"
         label="Вийти з акаунту"
